@@ -1,0 +1,780 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Room AV Planner</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Planner for meeting-room and hall AV: enter the room width, length and height to get a recommended screen size comparing TVs with LED walls, a ceiling-speaker count and coverage plan, LED cabinet layouts with resolution, viewing distances by the 4/6/8 rule as top view, elevation and rotatable 3D, and aluminium composite cladding area. No prices are included.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: drafting-sheet tool — tabs on top, inputs left, live proportion drawing + results right */
+:root{
+  --bg:#f3f5f6; --panel:#ffffff; --fg:#17232b; --muted:#5d6c75; --line:#d5dde1;
+  --accent:#0b6e8a; --accent-soft:#e1f0f4; --ok:#1d7a46; --warn:#a86400; --bad:#b3261e;
+  --screen:#0e2a36; --screen-fg:#9fd6e6; --comp:#9aa6ad; --person:#2a8fd6; --furn:#6b4f3a;
+  --f-body:"IBM Plex Sans Thai",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1519; --panel:#162027; --fg:#e4ecef; --muted:#93a4ad; --line:#2a3943;
+  --accent:#4fb8d6; --accent-soft:#17323c; --ok:#5cc78a; --warn:#e3a24a; --bad:#ef7a70;
+  --screen:#071419; --screen-fg:#7fd0e6; --comp:#5b6870; --person:#5bb3f0; --furn:#a8896f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1519; --panel:#162027; --fg:#e4ecef; --muted:#93a4ad; --line:#2a3943;
+  --accent:#4fb8d6; --accent-soft:#17323c; --ok:#5cc78a; --warn:#e3a24a; --bad:#ef7a70;
+  --screen:#071419; --screen-fg:#7fd0e6; --comp:#5b6870; --person:#5bb3f0; --furn:#a8896f; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 48px}
+.wrap{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+header h1{font-size:1.6rem;margin:0;text-wrap:balance;font-weight:700}
+header p{margin:4px 0 0;color:var(--muted);max-width:65ch}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--line)}
+.tabs button{font:inherit;font-weight:500;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);padding:8px 12px;cursor:pointer}
+.tabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+.tabs button:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:18px}
+@media (max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label,.lbl{font-size:.8rem;font-weight:600;color:var(--muted);letter-spacing:.02em}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>*{flex:1 1 0;min-width:0}
+input,select{font:inherit;font-family:var(--f-mono);background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:100%}
+select{font-family:var(--f-body)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{font:inherit;font-family:var(--f-mono);font-size:.85rem;background:var(--bg);border:1px solid var(--line);color:var(--fg);border-radius:999px;padding:4px 12px;cursor:pointer}
+.chips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{flex:1;font:inherit;font-size:.88rem;background:var(--bg);color:var(--fg);border:0;padding:7px 4px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.stage{background:var(--bg);border:1px dashed var(--line);border-radius:6px;height:240px;display:flex;align-items:center;justify-content:center;padding:28px 40px;position:relative}
+.screen{background:var(--screen);color:var(--screen-fg);border-radius:3px;max-width:100%;max-height:100%;display:flex;align-items:center;justify-content:center;font-family:var(--f-mono);font-weight:600;font-size:1.1rem;position:relative;box-shadow:0 0 0 4px var(--panel),0 0 0 5px var(--line)}
+.dimw,.dimh{position:absolute;font-family:var(--f-mono);font-size:.75rem;color:var(--muted);white-space:nowrap}
+.dimw{left:50%;bottom:-26px;transform:translateX(-50%)}
+.dimh{right:-10px;top:50%;transform:translate(100%,-50%)}
+.results{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.res{border-top:2px solid var(--line);padding-top:6px;min-width:0}
+.res .v{font-family:var(--f-mono);font-size:1.25rem;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.res.key{border-top-color:var(--accent)}
+.res .s{font-size:.8rem;color:var(--muted)}
+.pill{display:inline-block;font-size:.78rem;font-weight:600;padding:1px 8px;border-radius:999px;border:1px solid currentColor}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.88rem}
+th,td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:.75rem;color:var(--muted);font-weight:600}
+th:first-child,td:first-child{text-align:left}
+td{font-family:var(--f-mono)}
+tr.best td{background:var(--accent-soft)}
+tbody tr{cursor:pointer}
+.note{font-size:.82rem;color:var(--muted)}
+.ex{font-size:.78rem;color:var(--muted);font-style:italic}
+.btn{font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:6px;padding:9px 14px;cursor:pointer}
+.screen.comp{background:var(--comp);display:block}
+.led{position:absolute;background:var(--screen);color:var(--screen-fg);display:flex;align-items:center;justify-content:center;font-size:.9rem}
+.view{border:1px solid var(--line);border-radius:6px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.view h3{margin:0;font-size:.95rem}
+.vbar{position:relative;height:30px;background:var(--bg);border-radius:4px;margin-top:4px}
+.vbar .seg2{position:absolute;top:0;bottom:0;border-radius:4px;opacity:.85}
+.vbar .mk{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--fg)}
+.vleg{display:flex;justify-content:space-between;font-family:var(--f-mono);font-size:.72rem;color:var(--muted)}
+.svgwrap{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:6px}
+.svgwrap svg{display:block;font-family:var(--f-body)}
+.svt{font-size:12px;font-weight:700;fill:var(--fg);letter-spacing:.04em}
+.svz{font-size:11px;font-weight:600;fill:var(--fg)}
+.svl{font-size:11.5px;font-weight:600;fill:var(--fg)}
+.svs{font-size:10.5px;fill:var(--muted);font-family:var(--f-mono)}
+.svd{stroke:var(--muted);stroke-dasharray:4 4;stroke-width:1;fill:none}
+.svdim{stroke:var(--muted);stroke-width:1;fill:none}
+.svfl{stroke:var(--fg);stroke-width:2}
+.svp{stroke:var(--muted);stroke-width:1;stroke-dasharray:2 3}
+.svsight{stroke:var(--bad);stroke-width:1.5;fill:none}
+.svsight2{stroke:var(--accent);stroke-width:1;stroke-dasharray:5 3;fill:none}
+.svg-ax{stroke:none}
+.t3{display:flex;flex-direction:column;gap:8px}
+.t3 .seg{max-width:520px}
+.t3c{width:100%;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--bg);min-height:260px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:.85rem}
+.t3c canvas{display:block;cursor:grab}
+.rhead{display:flex;flex-direction:column;gap:4px}
+.rrec{font-size:1.2rem;line-height:1.4;text-wrap:balance}
+.h3{margin:6px 0 0;font-size:1rem}
+.wl{margin:0;padding:10px 14px 10px 30px;border:1px solid var(--warn);border-radius:6px;color:var(--fg);font-size:.88rem;display:flex;flex-direction:column;gap:4px}
+.wl li::marker{color:var(--warn)}
+tfoot td{font-weight:600;border-bottom:0}
+</style>
+
+<div class="wrap">
+<header>
+  <h1>วางแผนจอและลำโพงห้องประชุม</h1>
+  <p>ใส่ขนาดห้องเพื่อดูว่าควรใช้จอขนาดเท่าไร และใช้ลำโพงฝ้ากี่ตัว เทียบจอทีวีกับจอ LED จัดตู้ LED ดูระยะมองแบบ 2D และ 3D และคำนวณพื้นที่ Aluminium Composite</p>
+</header>
+
+<div class="tabs" role="tablist">
+  <button role="tab" id="t0" aria-selected="true" data-tab="p0">แนะนำขนาดจอจากห้อง</button>
+  <button role="tab" id="t5" aria-selected="false" data-tab="p5">ลำโพงฝ้า (ห้องประชุม)</button>
+  <button role="tab" id="t3" aria-selected="false" data-tab="p3">จัดตู้ LED (Cabinet)</button>
+  <button role="tab" id="t4" aria-selected="false" data-tab="p4">Aluminium Composite</button>
+</div>
+
+<!-- TAB 0 -->
+<section id="p0" class="grid">
+  <div class="panel">
+    <div class="field"><span class="lbl">ขนาดห้อง (m) · ยาว = วัดจากผนังที่ติดจอไปผนังหลังห้อง</span>
+      <div class="row">
+        <div class="field"><label for="rwid">กว้าง</label><input id="rwid" type="number" step="any" value="5"></div>
+        <div class="field"><label for="rlen">ยาว</label><input id="rlen" type="number" step="any" value="7"></div>
+        <div class="field"><label for="rceil">สูง (ฝ้า)</label><input id="rceil" type="number" step="any" value="2.8"></div>
+      </div>
+    </div>
+    <div class="field"><span class="lbl">ใช้งานหลัก</span>
+      <div class="seg" id="ruse"><button aria-pressed="false" data-k="4">อ่านตัวอักษร (4H)</button><button aria-pressed="true" data-k="6">Presentation (6H)</button><button aria-pressed="false" data-k="8">วิดีโอ (8H)</button></div></div>
+    <p class="note">แอปคิดให้: แถวหลังสุดห่างผนังหลังห้อง 0.8 m · แถวหน้าห่างจอ 2 เท่าของความสูงจอ · เผื่อโครงสร้างเหนือจอถึงฝ้า 0.2 m · ขอบล่างจอ ระดับสายตา และผู้ชมนั่งหรือยืน ปรับได้ในส่วน "ระยะมองที่แนะนำ" ด้านขวา</p>
+    <p class="ex">ค่าตั้งต้นเป็นตัวอย่างห้องประชุม กว้าง 5 × ยาว 7 × สูง 2.8 m</p>
+  </div>
+  <div class="panel">
+    <div class="rhead" id="rhead"></div>
+    <div class="results" id="o0"></div>
+    <div id="rwarn"></div>
+    <h3 class="h3">ทางเลือก จอทีวี / LCD</h3>
+    <div class="tablewrap"><table><thead><tr><th>ขนาด</th><th>ภาพ ก × ส (m)</th><th>ไกลสุดที่อ่านได้</th><th>แถวหลัง</th><th>ฝ้า</th><th>สรุป</th></tr></thead><tbody id="tv0"></tbody></table></div>
+    <p class="note">ขนาดภาพโดยประมาณ ยังไม่รวมขอบจอ · คลิกแถวเพื่อดูภาพของขนาดนั้น · งานราชการหรือใช้งานทั้งวันควรใช้จอ Commercial display (เปิดได้ 16/7–24/7) ไม่ใช่ทีวีบ้าน</p>
+    <h3 class="h3">ทางเลือก จอ LED (ตู้ 600 × 337.5, 16:9)</h3>
+    <div class="results" id="led0"></div>
+    <div><button class="btn" id="toLed">ส่งขนาดนี้ไปจัดตู้ LED →</button></div>
+    <div class="field"><span class="lbl">แสดงภาพระยะมองของ</span><div class="seg" id="rshow" style="max-width:320px"><button aria-pressed="true" data-s="tv">จอทีวี</button><button aria-pressed="false" data-s="led">จอ LED</button></div></div>
+    <div id="v0"></div>
+  </div>
+</section>
+
+<!-- TAB 5 — ลำโพงฝ้า -->
+<section id="p5" class="grid" hidden>
+  <div class="panel">
+    <div class="field"><span class="lbl">ขนาดห้อง (m) · ใช้ค่าเดียวกับแท็บแนะนำขนาดจอ</span>
+      <div class="row">
+        <div class="field"><label for="sW">กว้าง</label><input id="sW" type="number" step="any" value="5"></div>
+        <div class="field"><label for="sL">ยาว</label><input id="sL" type="number" step="any" value="7"></div>
+        <div class="field"><label for="sH">สูง (ฝ้า)</label><input id="sH" type="number" step="any" value="2.8"></div>
+      </div>
+    </div>
+    <div class="field"><label for="sMod">ลำโพงฝ้า</label>
+      <select id="sMod"></select></div>
+    <div class="row">
+      <div class="field"><label for="sTh">มุมกระจายเสียง (°)</label><input id="sTh" type="number" step="any" value="110"></div>
+      <div class="field"><label for="sSe">ความไว (dB 1W/1m)</label><input id="sSe" type="number" step="any" value="89"></div>
+      <div class="field"><label for="sP">Tap ต่อตัว (W)</label><input id="sP" type="number" step="any" value="3.7"></div>
+    </div>
+    <div class="field"><span class="lbl">การวางลำโพง</span>
+      <div class="seg" id="sGrid"><button aria-pressed="true" data-g="edge">มาตรฐาน (ขอบชนขอบ)</button><button aria-pressed="false" data-g="min">ซ้อนกันเล็กน้อย</button><button aria-pressed="false" data-g="center">ซ้อนกันมาก</button></div></div>
+    <div class="field"><span class="lbl">กำหนดจำนวนเอง (เว้นว่าง = ให้แอปคำนวณ)</span>
+      <div class="row">
+        <div class="field"><label for="sNx">ตามความยาว (ตัว)</label><input id="sNx" type="number" min="1" step="1" placeholder="อัตโนมัติ"></div>
+        <div class="field"><label for="sNy">ตามความกว้าง (ตัว)</label><input id="sNy" type="number" min="1" step="1" placeholder="อัตโนมัติ"></div>
+      </div></div>
+    <div class="field"><span class="lbl">เสียงรบกวนในห้อง</span>
+      <div class="seg" id="sNoise"><button aria-pressed="false" data-n="35">เงียบ (35 dBA)</button><button aria-pressed="true" data-n="45">ทั่วไป (45 dBA)</button><button aria-pressed="false" data-n="55">ดัง (55 dBA)</button></div></div>
+    <div class="field" hidden><label for="sPr">ราคาลำโพงต่อตัว</label><input id="sPr" type="number" step="any" value="0"></div>
+    <p class="note">มุมกระจาย ความไว และ tap จาก spec sheet ของผู้ผลิต · tap ตั้งต้นเป็น tap ต่ำสุดของ 70V สำหรับห้องประชุม · แก้ค่าได้ทุกช่อง · ระดับหูผู้ฟังใช้ค่าจากแท็บแนะนำขนาดจอ (นั่ง 1.2 m)</p>
+  </div>
+  <div class="panel">
+    <div class="rhead" id="shead"></div>
+    <div class="results" id="o5"></div>
+    <div id="swarn"></div>
+    <div class="svgwrap" id="splan"></div>
+    <p class="note">ผังฝ้ามองจากด้านบน · จุดคือลำโพง · วงประคือพื้นที่ครอบคลุมที่ระดับหู · สีพื้นคือความดังที่หู (เขียว = ใกล้เป้าหมาย, เหลือง = เบากว่า 3–6 dB, แดง = เบากว่าเกิน 6 dB) · คำนวณเฉพาะเสียงตรงจากลำโพง ไม่รวมเสียงสะท้อนในห้อง</p>
+  </div>
+</section>
+
+<!-- TAB 3 -->
+<section id="p3" class="grid" hidden>
+  <div class="panel">
+    <div class="field"><label for="cab">รุ่น / ขนาดตู้ (กว้าง × สูง mm)</label>
+      <select id="cab">
+        <optgroup label="Absen SMD">
+          <option data-m="CPS1.8" value="320x480|1.86">CPS1.8 · SMD · 320 × 480</option>
+          <option value="320x480|2.0">CPS2.0 · SMD · 320 × 480</option>
+          <option data-m="CPS2.5" value="320x480|2.5">CPS2.5 · SMD · 320 × 480</option>
+          <option data-m="CPS2.5" value="320x240|2.5">CPS (ตู้ครึ่ง) · SMD · 320 × 240</option>
+          <option data-m="NX1.8" value="960x540|1.875">NX1.8 · SMD · 960 × 540</option>
+          <option data-m="NX2.5" value="960x540|2.5">NX2.5 · SMD · 960 × 540</option>
+          <option data-m="NT1.9 V2" value="500x1000|1.95">NT1.9 V2 · SMD · 500 × 1000</option>
+          <option data-m="NT2.9 V2" value="500x1000|2.98">NT2.9 V2 · SMD · 500 × 1000</option>
+          <option data-m="NT2.9 V2" value="500x500|2.98">NT2.9 V2 · SMD · 500 × 500</option>
+        </optgroup>
+        <optgroup label="Absen COB / IMD">
+          <option data-m="XL1.5" value="640x480|1.53">XL1.5 · COB · 640 × 480</option>
+          <option data-m="XL1.8" value="640x480|1.86">XL1.8 · COB · 640 × 480</option>
+          <option data-m="KLCOB0.9 V2,KLCOB0.9" value="600x337.5|0.94">KLCOB0.9 · COB · 600 × 337.5</option>
+          <option data-m="KLCOB1.2" value="600x337.5|1.25">KLCOB1.2 · COB · 600 × 337.5</option>
+          <option data-m="KLCOB1.5 V2,KLCOB1.5" value="600x337.5|1.56" selected>KLCOB1.5 · COB · 600 × 337.5</option>
+          <option data-m="NT2.6 V2" value="500x1000|2.6">NT2.6 V2 · IMD · 500 × 1000</option>
+        </optgroup>
+        <optgroup label="ขนาดทั่วไป">
+          <option value="500x500">500 × 500</option>
+          <option value="500x1000">500 × 1000</option>
+          <option value="600x337.5">600 × 337.5</option>
+          <option value="640x480">640 × 480</option>
+          <option value="640x640">640 × 640</option>
+          <option value="576x576">576 × 576</option>
+          <option value="768x768">768 × 768</option>
+          <option value="960x960">960 × 960</option>
+          <option value="custom">กำหนดเอง</option>
+        </optgroup>
+      </select>
+      <div class="row" id="cabc" hidden>
+        <input id="cw" type="number" step="any" value="500" aria-label="กว้างตู้ mm">
+        <input id="ch" type="number" step="any" value="500" aria-label="สูงตู้ mm">
+      </div>
+    </div>
+    <div class="field"><label for="pp">Pixel pitch (mm)</label><input id="pp" type="number" step="any" value="1.5625"></div>
+    <div class="field"><span class="lbl">อัตราส่วนเป้าหมาย</span><div class="chips" id="r3chips"></div></div>
+    <div class="field"><label for="tw">ความกว้างที่ต้องการประมาณ (m)</label><input id="tw" type="number" step="any" value="4"></div>
+    <div class="row" hidden>
+      <div class="field" style="flex:2"><label for="ppsq">-</label><input id="ppsq" type="number" step="any" value="0"></div>
+      <div class="field"><label for="disc">ส่วนลด (%)</label><input id="disc" type="number" step="any" min="0" max="15" value="0"></div>
+    </div>
+    <p class="note" id="pref" hidden></p>
+    <p class="note">เลือกรุ่น Absen แล้ว pitch จะเปลี่ยนให้อัตโนมัติ จำนวน pixel ต่อตู้ = ขนาดตู้ ÷ pitch (ปัดเศษ) ควรตรวจกับสเปกตู้จริงของรุ่นนั้นอีกครั้ง</p>
+  </div>
+  <div class="panel">
+    <div class="stage"><div class="screen" id="s3"><span id="s3l"></span><span class="dimw" id="s3w"></span><span class="dimh" id="s3h"></span></div></div>
+    <div class="results" id="o3"></div>
+    <div id="v3"></div>
+    <div class="tablewrap"><table><thead><tr><th>ตู้ (คอลัมน์×แถว)</th><th>ขนาด (mm)</th><th>อัตราส่วน</th><th>คลาดอัตราส่วน</th><th>กว้างต่างจากที่ต้องการ</th><th>ความละเอียด</th><th>ทแยง</th></tr></thead><tbody id="cmp3"></tbody></table></div>
+    <p class="note">เรียงจากตัวเลือกที่ทั้งอัตราส่วนและความกว้างใกล้ที่ต้องการที่สุด (กว้างต่างไม่เกิน ±15%) คลิกแถวเพื่อเลือกแบบอื่น</p>
+    <div><button class="btn" id="toComp">ใช้ขนาดจอนี้คำนวณ Composite →</button></div>
+  </div>
+</section>
+
+<!-- TAB 4 -->
+<section id="p4" class="grid" hidden>
+  <div class="panel">
+    <div class="field"><span class="lbl">รูปแบบการติดตั้ง</span>
+      <div class="seg" id="mount">
+        <button aria-pressed="true" data-m="wall">จอติดผนัง</button>
+        <button aria-pressed="false" data-m="stand">จอตั้งเสา</button>
+      </div>
+    </div>
+    <div class="row">
+      <div class="field"><label for="cW">ความกว้างจอ (m)</label><input id="cW" type="number" step="any" value="4.8"></div>
+      <div class="field"><label for="cH">ความสูงจอ (m)</label><input id="cH" type="number" step="any" value="2.24"></div>
+    </div>
+    <div class="row">
+      <div class="field"><label for="cD">ความลึกจอ (อิงโครงสร้าง, m)</label><input id="cD" type="number" step="any" value="0.3"></div>
+      <div class="field" id="cFw" hidden><label for="cF">พื้นถึงขอบจอล่าง (m)</label><input id="cF" type="number" step="any" value="1.2"></div>
+    </div>
+    <div class="row">
+      <div class="field"><label for="cE">ความหนาขอบคอมโพสิต (m)</label><input id="cE" type="number" step="any" value="0.05"></div>
+      <div class="field"><label for="cB">เผื่อระยะพับแผ่น (m)</label><input id="cB" type="number" step="any" value="0.05"></div>
+    </div>
+    <div class="row" id="cntWall">
+      <div class="field"><label for="nS">ด้านข้าง (ด้าน)</label><input id="nS" type="number" min="0" step="1" value="2"></div>
+      <div class="field"><label for="nTB">บน-ล่าง (ด้าน)</label><input id="nTB" type="number" min="0" step="1" value="2"></div>
+    </div>
+    <div class="row" id="cntStand" hidden>
+      <div class="field"><label for="nS2">ข้าง (ด้าน)</label><input id="nS2" type="number" min="0" step="1" value="2"></div>
+      <div class="field"><label for="nT">บน (ด้าน)</label><input id="nT" type="number" min="0" step="1" value="1"></div>
+      <div class="field"><label for="nBk">หลัง (ด้าน)</label><input id="nBk" type="number" min="0" step="1" value="1"></div>
+    </div>
+    <div class="row">
+      <div class="field" hidden><label for="cP">ราคาต่อ ตร.ม.</label><input id="cP" type="number" step="any" value="0"></div>
+      <div class="field"><label for="cX">เผื่อเศษ (%)</label><input id="cX" type="number" step="any" value="15"></div>
+    </div>
+    <p class="note">พื้นที่แผ่น Aluminium Composite รวมเผื่อพับและเผื่อเศษ</p>
+  </div>
+  <div class="panel">
+    <div class="stage"><div class="screen comp" id="s4"><div class="led" id="led"><span id="s4l"></span></div><span class="dimw" id="s4w"></span><span class="dimh" id="s4h"></span></div></div>
+    <div class="results" id="o4"></div>
+    <div class="tablewrap"><table><thead><tr><th>รายการ</th><th>สูตร</th><th>ตร.ม.</th></tr></thead><tbody id="cmp4"></tbody></table></div>
+  </div>
+</section>
+</div>
+
+<script>
+const PRICE={};
+const STD=[["16:9",16,9],["16:10",16,10],["4:3",4,3],["21:9",64,27],["32:9",32,9],["1:1",1,1],["2:1",2,1]];
+const U={mm:1,cm:10,m:1000,in:25.4,px:1};
+const $=id=>document.getElementById(id);
+const f=(n,d=0)=>isFinite(n)?n.toLocaleString("en-US",{maximumFractionDigits:d,minimumFractionDigits:d}):"–";
+const diagIn=(w,h)=>Math.hypot(w,h)/25.4;
+const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a};
+function ratioText(w,h){
+  const W=Math.round(w),H=Math.round(h); const g=gcd(W,H)||1; const a=W/g,b=H/g;
+  return (a<=100&&b<=100)?`${a}:${b}`:`${f(w/h*9,2)}:9`;
+}
+function devPill(p){const a=Math.abs(p);const c=a<0.5?"ok":a<3?"warn":"bad";return `<span class="pill ${c}">${p>0?"+":""}${f(p,2)}%</span>`}
+function drawScreen(id,w,h,label,wt,ht){
+  const el=$(id),st=el.parentElement; const sw=st.clientWidth-90,sh=st.clientHeight-60;
+  if(!(w>0&&h>0)||sw<=0||sh<=0){if(!(w>0&&h>0)){el.style.width="0";el.style.height="0"}return}
+  const k=Math.min(sw/w,sh/h); el.style.width=(w*k)+"px"; el.style.height=(h*k)+"px";
+  $(id+"l").textContent=label; $(id+"w").textContent=wt; $(id+"h").textContent=ht;
+}
+function card(label,val,sub,key){return `<div class="res${key?" key":""}"><div class="lbl">${label}</div><div class="v">${val}</div>${sub?`<div class="s">${sub}</div>`:""}</div>`}
+function mkChips(box,init,cb,custom){
+  const list=custom?[...STD.map(s=>s[0]),"กำหนดเอง"]:STD.slice(0,5).map(s=>s[0]);
+  box.innerHTML=list.map(n=>`<button aria-pressed="${n===init}" data-r="${n}">${n}</button>`).join("");
+  box.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+    box.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));cb(b.dataset.r)});
+}
+function getRatio(name,a,b){if(name==="กำหนดเอง")return [+a||16,+b||9,`${a}:${b}`];const s=STD.find(x=>x[0]===name);return [s[1],s[2],s[0]]}
+
+/* ระยะมอง: กฎ 4/6/8 + Top view / Elevation */
+const VIEW={bH:1.0,eye:1.2,mode:"sit"};
+/* รูปคน: หน้าหันไปทางจอ (ซ้าย) — หน่วยเป็นเมตร วาดตามสเกล */
+function personElev(px,floor,k,eye,mode){
+  const P=(x,y)=>`${(px+x*k).toFixed(1)},${(floor-y*k).toFixed(1)}`;
+  const R=(x1,y1,x2,y2,c)=>`<polygon points="${P(x1,y1)} ${P(x2,y1)} ${P(x2,y2)} ${P(x1,y2)}" style="fill:${c}"/>`;
+  const L=(x1,y1,x2,y2,w,c)=>`<line x1="${px+x1*k}" y1="${floor-y1*k}" x2="${px+x2*k}" y2="${floor-y2*k}" style="stroke:${c};stroke-width:${Math.max(1.2,w*k)};stroke-linecap:round"/>`;
+  const body="var(--person)",furn="var(--furn)";
+  if(mode==="stand"){const g=eye/1.6;
+    return `<g>${L(0,0.03,0.02*g,0.88*g,0.12,body)}${L(0.03*g,0.03,0.05*g,0.88*g,0.12,body)}
+      ${R(-0.04*g,0.86*g,0.16*g,1.45*g,body)}${L(-0.02*g,1.40*g,-0.04*g,0.92*g,0.08,body)}
+      <circle cx="${px+0.03*g*k}" cy="${floor-1.6*g*k}" r="${Math.max(2.5,0.11*g*k)}" style="fill:${body}"/></g>`;}
+  const g=eye/1.2;
+  return `<g>
+    ${R(0.02,0.42*g,0.40,0.46*g,furn)}${L(0.38,0.44*g,0.40,0.95*g,0.04,furn)}${L(0.05,0,0.05,0.42*g,0.03,furn)}${L(0.37,0,0.37,0.42*g,0.03,furn)}
+    ${R(-1.00,0.72*g,-0.30,0.76*g,furn)}${L(-0.96,0,-0.96,0.72*g,0.04,furn)}
+    ${R(-0.02,0.46*g,0.20,1.06*g,body)}
+    ${L(0.10,0.52*g,-0.40,0.52*g,0.14,body)}${L(-0.40,0.52*g,-0.40,0.05,0.12,body)}${L(-0.40,0.03,-0.52,0.03,0.06,body)}
+    ${L(0.04,1.00*g,-0.18,0.82*g,0.07,body)}${L(-0.18,0.82*g,-0.42,0.80*g,0.07,body)}
+    <circle cx="${px-0.02*k}" cy="${floor-1.2*g*k}" r="${Math.max(2.5,0.11*g*k)}" style="fill:${body}"/></g>`;
+}
+function personTop(px,cy,u,mode){ // มองจากด้านบน: ไหล่ + ศีรษะ (+ โต๊ะ/เก้าอี้ ถ้านั่ง)
+  const furn="var(--furn)",body="var(--person)";
+  let g="";
+  if(mode==="sit"){g+=`<rect x="${px-1.0*u}" y="${cy-0.6*u}" width="${0.6*u}" height="${1.2*u}" rx="2" style="fill:${furn}"/>`;
+    g+=`<rect x="${px+0.02*u}" y="${cy-0.24*u}" width="${0.42*u}" height="${0.48*u}" rx="3" style="fill:none;stroke:${furn};stroke-width:1.5"/>`;}
+  g+=`<ellipse cx="${px+0.06*u}" cy="${cy}" rx="${0.13*u}" ry="${0.25*u}" style="fill:${body}"/>`;
+  g+=`<circle cx="${px-0.02*u}" cy="${cy}" r="${0.11*u}" style="fill:${body};stroke:var(--panel);stroke-width:1"/>`;
+  return `<g>${g}</g>`;
+}
+function viewSetup(){["v0","v3"].forEach(id=>{
+  $(id).innerHTML=`<div class="view"><h3>ระยะมองที่แนะนำ (กฎ 4/6/8)</h3>
+   <div class="field"><span class="lbl">ผู้ชม</span><div class="seg vm"><button data-v="sit" aria-pressed="${VIEW.mode==="sit"}">นั่ง</button><button data-v="stand" aria-pressed="${VIEW.mode==="stand"}">ยืน</button></div></div>
+   <div class="row">
+    <div class="field"><label for="${id}b">ขอบล่างจอสูงจากพื้น (m)</label><input id="${id}b" class="vb" type="number" step="any" value="${VIEW.bH}"></div>
+    <div class="field"><label for="${id}e">ระดับสายตาผู้ชม (m)</label><input id="${id}e" class="ve" type="number" step="any" value="${VIEW.eye}"></div>
+   </div><div class="vdyn"></div>
+   <div class="t3"><h3>ภาพจำลอง 3D</h3><div class="seg v3b"><button data-v3="iso" aria-pressed="true">มุมเฉียง</button><button data-v3="top" aria-pressed="false">ด้านบน</button><button data-v3="side" aria-pressed="false">ด้านข้าง</button><button data-v3="pov" aria-pressed="false">มุมแถวหน้า</button></div>
+   <div class="t3c" id="${id}3d">กำลังโหลดภาพ 3D…</div><p class="note">ลากเพื่อหมุน · ล้อเมาส์หรือถ่างนิ้วเพื่อซูม · คลิกขวาหรือลากสองนิ้วเพื่อเลื่อน · ปุ่ม "มุมแถวหน้า" คือภาพที่ผู้ชมแถวหน้าเห็น</p></div></div>`;
+  $(id+"b").addEventListener("input",e=>{VIEW.bH=+e.target.value;syncView(id);calcAll()});
+  $(id+"e").addEventListener("input",e=>{VIEW.eye=+e.target.value;syncView(id);calcAll()});
+  $(id).querySelector(".vm").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+    VIEW.mode=b.dataset.v;VIEW.eye=VIEW.mode==="sit"?1.2:1.6;
+    document.querySelectorAll(".vm button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.v===VIEW.mode));
+    syncView("");calcAll()});
+  $(id).querySelector(".v3b").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+    $(id).querySelectorAll(".v3b button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+    const s=T3[id]||(T3[id]={});s.view=b.dataset.v3;if(s.r){setView3(id,s.view);draw3(id)}});
+})}
+function syncView(src){document.querySelectorAll(".vb").forEach(x=>{if(x.id!==src+"b")x.value=VIEW.bH});
+  document.querySelectorAll(".ve").forEach(x=>{if(x.id!==src+"e")x.value=VIEW.eye})}
+function renderView(id,Wmm,Hmm,pitch,room){
+  const box=$(id).querySelector(".vdyn"); if(!(Hmm>0&&Wmm>0)){box.innerHTML="";return}
+  const W=Wmm/1000,H=Hmm/1000,geo=2*H,led=pitch>0?pitch:0,close=(room&&room.front>0)?room.front:Math.max(geo,led);
+  const d4=H*4,d6=H*6,d8=H*8,bH=VIEW.bH||0,eye=VIEW.eye||0,lim=room&&room.far>0?room.far:0,dEnd=lim||d8;
+  const xs=lim?[...[close,d4,d6,d8].filter(x=>x<lim-0.6),lim]:[close,d4,d6,d8];
+  const xl=xs.map((x,i)=>[x,lim&&i===xs.length-1?"แถวหลัง":["แถวหน้า","4H","6H","8H"][i]]);
+  const angTop=Math.atan2(bH+H-eye,close)*180/Math.PI, angBot=Math.atan2(bH-eye,close)*180/Math.PI;
+  const angFar=Math.atan2(bH+H/2-eye,d8)*180/Math.PI;
+  const zones=[[0,close,"var(--bad)","เขตใกล้จอ"],[close,d4,"var(--ok)","อ่านตัวอักษร"],[d4,d6,"var(--accent)","Presentation"],[d6,d8,"var(--warn)","ดูหนัง"]];
+  // ---------- TOP VIEW ----------
+  const VW=680,ml=96,mr=24, D=dEnd*1.04, s=(VW-ml-mr)/D;
+  const L=Math.max(W*1.6,D*0.32), Ht=Math.min(L*s,260), sl=Ht/L, top=34, cy=top+Ht/2, VH=top+Ht+76;
+  const X=x=>ml+x*s;
+  let t=`<svg viewBox="0 0 ${VW} ${VH}" width="100%" role="img" aria-label="Top view ระยะมอง" style="max-width:${VW}px">`;
+  t+=`<text x="${ml}" y="18" class="svt">TOP VIEW (ผังมองจากด้านบน)</text>`;
+  zones.forEach(([a,b,c,n])=>{b=Math.min(b,dEnd);if(b<=a)return;t+=`<rect x="${X(a)}" y="${top}" width="${(b-a)*s}" height="${Ht}" style="fill:${c};opacity:${a===0?.14:.22}"/>`;
+    if((b-a)*s>58)t+=`<text x="${X((a+b)/2)}" y="${top+16}" text-anchor="middle" class="svz">${n}</text>`});
+  // viewing cone from screen edges (±45° จากแนวตั้งฉาก ขอบจอ)
+  const hw=W/2*sl;
+  t+=`<line x1="${X(0)}" y1="${cy-hw}" x2="${X(D)}" y2="${cy-hw-(D*s)*0}" class="svg-ax"/>`;
+  t+=`<rect x="${X(0)-6}" y="${cy-hw}" width="6" height="${2*hw}" style="fill:var(--screen)"/>`;
+  t+=`<text x="${X(0)-10}" y="${cy}" text-anchor="end" dominant-baseline="middle" class="svl">จอ</text>`;
+  t+=`<text x="${X(0)-10}" y="${cy+14}" text-anchor="end" class="svs">${f(W,2)} m</text>`;
+  // center line
+  t+=`<line x1="${X(0)}" y1="${cy}" x2="${X(D)}" y2="${cy}" class="svd"/>`;
+  // people markers
+  const u=Math.max(Math.min(s,sl),34);xs.forEach(x=>{t+=personTop(X(x),cy,u,VIEW.mode)});
+  // dimension lines below
+  const dy=top+Ht+16;
+  xl.map(([x,n],i)=>[0,x,i===0?"ใกล้สุด":n]).forEach(([a,b,n],i)=>{const y=dy+6+i*14;
+    t+=`<line x1="${X(a)}" y1="${y}" x2="${X(b)}" y2="${y}" class="svdim"/><line x1="${X(b)}" y1="${y-4}" x2="${X(b)}" y2="${y+4}" class="svdim"/>
+       <text x="${X(b)-6}" y="${y-2}" text-anchor="end" class="svs">${n} ${f(b,2)} m</text>`});
+  t+=`<line x1="${X(0)}" y1="${top}" x2="${X(0)}" y2="${dy+50}" class="svdim"/></svg>`;
+  // ---------- ELEVATION ----------
+  const Hroom=Math.max(bH+H+0.6,eye+0.8,2.6), es=Math.min(s,220/Hroom), eh=Hroom*es, etop=30, floor=etop+eh, EH=floor+34;
+  const Y=y=>floor-y*es, EX=x=>ml+x*s;
+  let e=`<svg viewBox="0 0 ${VW} ${EH}" width="100%" role="img" aria-label="Elevation ระยะมอง" style="max-width:${VW}px">`;
+  e+=`<text x="${ml}" y="18" class="svt">ELEVATION (รูปด้านข้าง)</text>`;
+  zones.forEach(([a,b,c])=>{b=Math.min(b,dEnd);if(b<=a)return;e+=`<rect x="${EX(a)}" y="${etop}" width="${(b-a)*s}" height="${eh}" style="fill:${c};opacity:${a===0?.10:.14}"/>`});
+  e+=`<line x1="${ml-40}" y1="${floor}" x2="${VW-mr}" y2="${floor}" class="svfl"/>`;
+  e+=`<rect x="${EX(0)-6}" y="${Y(bH+H)}" width="6" height="${H*es}" style="fill:var(--screen)"/>`;
+  e+=`<line x1="${ml-30}" y1="${Y(bH)}" x2="${ml-30}" y2="${floor}" class="svdim"/><text x="${ml-34}" y="${(Y(bH)+floor)/2}" text-anchor="end" dominant-baseline="middle" class="svs">พื้น ${f(bH,2)}</text>`;
+  e+=`<line x1="${ml-30}" y1="${Y(bH+H)}" x2="${ml-30}" y2="${Y(bH)}" class="svdim"/><text x="${ml-34}" y="${(Y(bH+H)+Y(bH))/2}" text-anchor="end" dominant-baseline="middle" class="svs">จอ ${f(H,2)}</text>`;
+  e+=`<line x1="${EX(0)}" y1="${Y(eye)}" x2="${EX(D)}" y2="${Y(eye)}" class="svd"/><text x="${EX((d4+d6)/2)}" y="${Y(eye)+14}" text-anchor="middle" class="svs">ระดับสายตา ${f(eye,2)} m</text>`;
+  // sight lines from front row and from 8H
+  e+=`<line x1="${EX(close)}" y1="${Y(eye)}" x2="${EX(0)}" y2="${Y(bH+H)}" class="svsight"/>`;
+  e+=`<line x1="${EX(close)}" y1="${Y(eye)}" x2="${EX(0)}" y2="${Y(bH)}" class="svsight"/>`;
+  e+=`<line x1="${EX(dEnd)}" y1="${Y(eye)}" x2="${EX(0)}" y2="${Y(bH+H)}" class="svsight2"/>`;
+  e+=`<line x1="${EX(dEnd)}" y1="${Y(eye)}" x2="${EX(0)}" y2="${Y(bH)}" class="svsight2"/>`;
+  xs.forEach(x=>{e+=`${personElev(EX(x),floor,es,eye,VIEW.mode)}`});
+  e+=`<text x="${EX(close)+8}" y="${Y(eye)-8}" class="svl">มุมเงย ${f(angTop,0)}°</text>`;
+  xl.forEach(([x,n])=>{e+=`<text x="${EX(x)}" y="${floor+14}" text-anchor="middle" class="svs">${n}</text><text x="${EX(x)}" y="${floor+27}" text-anchor="middle" class="svs">${f(x,2)} m</text>`});
+  e+=`</svg>`;
+  const angCls=angTop<=30?"ok":angTop<=35?"warn":"bad";
+  box.innerHTML=`<div class="tablewrap"><table><thead><tr><th>การใช้งาน</th><th>ตัวคูณ</th><th>ระยะจากจอ</th></tr></thead><tbody>
+   <tr class="best"><td>แถวหน้าสุด (ใกล้สุด)</td><td>${led>geo?`pitch ${pitch} × 1 m`:"2 × ความสูงจอ"}</td><td>${f(close,2)} m</td></tr>
+   <tr><td>อ่านตัวอักษร / รายละเอียด</td><td>4 × ความสูงจอ</td><td>${f(close,2)} – ${f(d4,2)} m</td></tr>
+   <tr><td>Presentation</td><td>6 × ความสูงจอ</td><td>${f(close,2)} – ${f(d6,2)} m</td></tr>
+   <tr><td>ดูหนัง / วิดีโอ</td><td>8 × ความสูงจอ</td><td>${f(close,2)} – ${f(d8,2)} m</td></tr></tbody></table></div>
+   <div class="results">${card("มุมเงยแถวหน้า (ถึงขอบบนจอ)",`${f(angTop,1)}°`,`<span class="pill ${angCls}">${angTop<=30?"สบาย ≤ 30°":angTop<=35?"เริ่มเงยมาก":"เงยมากเกินไป"}</span>`)+
+     card("มุมมองขอบล่างจอ (แถวหน้า)",`${f(angBot,1)}°`,angBot<0?"ขอบล่างต่ำกว่าระดับสายตา":"ขอบล่างสูงกว่าระดับสายตา")+
+     card("ระดับกึ่งกลางจอ",`${f(bH+H/2,2)} m`,"จากพื้น")}</div>
+   <div class="svgwrap">${t}</div><div class="svgwrap">${e}</div>
+   <p class="note">ไกลสุด = ความสูงภาพ × 4 / 6 / 8 · ใกล้สุดใช้ค่าที่มากกว่าระหว่าง 2 × ความสูงจอ และ pixel pitch × 1 m${pitch>0?` (ถ้าต้องการให้สบายตาใช้ pitch × 2–3 m = ${f(pitch*2,1)}–${f(pitch*3,1)} m)`:""} · มุมเงยแถวหน้าไม่ควรเกินประมาณ 30° · รูปวาดตามสเกลจริง</p>`;
+  render3D(id,{W,H,close,d4,d6,d8,bH,eye,mode:VIEW.mode,ang:angTop,room:room||null});
+}
+/* ---------- ภาพจำลอง 3D (three.js) ---------- */
+const T3={};let threeP=null;
+function loadJS(src){return new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+function needThree(){return threeP||(threeP=loadJS("https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js").then(()=>loadJS("https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js")))}
+function cssv(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()||"#888888"}
+function col3(n){return new THREE.Color(cssv(n))}
+function label3(text,color,size){
+  const c=document.createElement("canvas"),x=c.getContext("2d"),fs=44,font=`600 ${fs}px "IBM Plex Sans Thai",sans-serif`;
+  x.font=font;const w=Math.ceil(x.measureText(text).width)+28;c.width=w;c.height=fs+22;
+  x.fillStyle=cssv("--panel");x.globalAlpha=.88;x.fillRect(0,0,w,c.height);x.globalAlpha=1;
+  x.font=font;x.fillStyle=color;x.textBaseline="middle";x.fillText(text,14,c.height/2+2);
+  const tex=new THREE.CanvasTexture(c);tex.minFilter=THREE.LinearFilter;
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false,sizeAttenuation:false}));
+  const h=(size||0.3)*0.15;sp.scale.set(h*w/c.height,h,1);sp.renderOrder=10;return sp;
+}
+function disposeTree(o){o.traverse(c=>{if(c.geometry)c.geometry.dispose();if(c.material)(Array.isArray(c.material)?c.material:[c.material]).forEach(m=>{if(m.map)m.map.dispose();m.dispose()})})}
+function build3(id){
+  const s=T3[id],p=s.p;
+  if(s.g){s.scene.remove(s.g);disposeTree(s.g)}
+  const g=new THREE.Group();s.g=g;s.scene.add(g);
+  s.scene.background=col3("--bg");
+  const {W,H,close,d4,d6,d8,bH,eye,mode,ang,room}=p;
+  const D=room&&room.far>0?(room.len||room.far+1):d8+1.5,RW=room&&room.RW>0?Math.max(room.RW,W+0.4):Math.max(W+3,6),RH=room&&room.C>0?room.C:Math.max(bH+H+0.8,3);s.dims={D,RW,RH};
+  const mat=(c,o=1)=>new THREE.MeshLambertMaterial({color:c,transparent:o<1,opacity:o,depthWrite:o>=1});
+  const box=(w,h,d,c,x,y,z,o)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c,o));m.position.set(x,y,z);g.add(m);return m};
+  const cyl=(r,h,c,x,y,z)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,14),mat(c));m.position.set(x,y,z);g.add(m);return m};
+  const sph=(r,c,x,y,z)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),mat(c));m.position.set(x,y,z);g.add(m);return m};
+  const line=(pts,c,dash)=>{const geo=new THREE.BufferGeometry().setFromPoints(pts.map(a=>new THREE.Vector3(a[0],a[1],a[2])));
+    const l=new THREE.Line(geo,dash?new THREE.LineDashedMaterial({color:c,dashSize:.2,gapSize:.12}):new THREE.LineBasicMaterial({color:c}));if(dash)l.computeLineDistances();g.add(l)};
+  const tag=(t,c,sz,x,y,z)=>{const l=label3(t,c,sz);l.position.set(x,y,z);g.add(l);return l};
+  // ห้อง: x = ระยะจากผนังจอ, y = ความสูง, z = แนวกว้าง
+  box(D,0.02,RW,col3("--panel"),D/2,-0.01,0);
+  box(0.04,RH,RW,col3("--line"),-0.02,RH/2,0);
+  const zones=[[0,close,"--bad",.28,"เขตใกล้จอ"],[close,d4,"--ok",.32,"อ่านตัวอักษร"],[d4,d6,"--accent",.28,"Presentation"],[d6,d8,"--warn",.3,"ดูหนัง"]];
+  zones.forEach(([a,b,c,o,n])=>{b=Math.min(b,D);if(b>a){box(b-a,0.006,RW,col3(c),(a+b)/2,0.004,0,o);tag(n,cssv("--fg"),0.26,(a+b)/2,0.2,-(RW/2-0.6))}});
+  // จอ
+  box(0.1,H+0.08,W+0.08,new THREE.Color(0x0a0a0a),0.05,bH+H/2,0);
+  const cv=document.createElement("canvas"),cw=512,chh=Math.max(64,Math.min(1024,Math.round(512*H/W)));cv.width=cw;cv.height=chh;
+  const cx=cv.getContext("2d"),gr=cx.createLinearGradient(0,0,cw,chh);gr.addColorStop(0,cssv("--screen"));gr.addColorStop(1,cssv("--accent"));
+  cx.fillStyle=gr;cx.fillRect(0,0,cw,chh);cx.fillStyle="#ffffff";cx.font=`600 ${Math.max(14,Math.round(Math.min(chh*0.14,46)))}px "IBM Plex Sans Thai",sans-serif`;
+  cx.textAlign="center";cx.textBaseline="middle";cx.fillText(`${f(W,2)} × ${f(H,2)} m`,cw/2,chh/2);
+  const sc=new THREE.Mesh(new THREE.PlaneGeometry(W,H),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv)}));
+  sc.rotation.y=Math.PI/2;sc.position.set(0.101,bH+H/2,0);g.add(sc);
+  tag(`จอ ${f(W,2)} × ${f(H,2)} m · ขอบล่างสูง ${f(bH,2)} m`,cssv("--fg"),0.3,0.3,bH+H+0.6,0);
+  // ผู้ชม
+  const pc=col3("--person"),fc=col3("--furn"),n=Math.max(1,Math.min(9,Math.round((room&&room.RW>0?Math.min(room.RW-1,W+1.5):W)/0.75)));
+  const person=(x,z)=>{
+    if(mode==="stand"){const k=eye/1.6;box(0.2,0.86*k,0.32,pc,x,0.43*k,z);cyl(0.18,0.62*k,pc,x,1.17*k,z);sph(0.11,pc,x-0.02,eye+0.03,z);return}
+    const k=eye/1.2;
+    box(0.44,0.05,0.44,fc,x+0.06,0.44*k,z);box(0.05,0.5*k,0.44,fc,x+0.27,0.72*k,z);box(0.06,0.42*k,0.06,fc,x+0.06,0.21*k,z);
+    cyl(0.17,0.58*k,pc,x+0.08,0.76*k,z);box(0.44,0.14,0.32,pc,x-0.12,0.53*k,z);box(0.13,0.47*k,0.3,pc,x-0.33,0.235*k,z);
+    sph(0.11,pc,x+0.02,eye+0.03,z)};
+  let prow=[[close,"แถวหน้า"],[d4,"4H"],[d6,"6H"],[d8,"8H"]];
+  if(room&&room.far>0){prow=prow.filter(r=>r[0]<room.far-0.6);prow.push([room.far,"แถวหลัง"])}
+  prow.forEach(([x,nm])=>{
+    if(mode==="sit"){const k=eye/1.2;box(0.5,0.04,n*0.75+0.1,fc,x-0.62,0.74*k,0);box(0.04,0.72*k,n*0.75+0.1,fc,x-0.85,0.36*k,0)}
+    for(let i=0;i<n;i++)person(x,(i-(n-1)/2)*0.75);
+    tag(`${nm} ${f(x,2)} m`,cssv("--fg"),0.3,x,0.08,(n*0.75)/2+0.7)});
+  // แนวสายตา
+  const xl=room&&room.far>0?room.far:d8,e1=[close+0.02,eye+0.03,0],e8=[xl+0.02,eye+0.03,0];
+  line([e1,[0.11,bH+H,0]],col3("--bad"));line([e1,[0.11,bH,0]],col3("--bad"));
+  line([e8,[0.11,bH+H,0]],col3("--accent"),1);line([e8,[0.11,bH,0]],col3("--accent"),1);
+  line([[0.11,eye,RW/2-0.05],[D,eye,RW/2-0.05]],col3("--muted"),1);
+  s.angTag=tag(`มุมเงยแถวหน้า ${f(ang,0)}°`,cssv("--bad"),0.3,close*0.5,(eye+bH+H)/2+0.2,0);
+}
+function setView3(id,v){const s=T3[id];if(!s||!s.r||!s.dims)return;s.view=v;
+  const {D,RW,RH}=s.dims,p=s.p,cam=s.cam,t=s.ctl.target,M=Math.max(D,RW);
+  cam.fov=v==="pov"?55:40;
+  if(v==="top"){cam.position.set(D/2,M*1.35,0.01);t.set(D/2,0,0)}
+  else if(v==="side"){cam.position.set(D/2,RH*0.55,M*1.15);t.set(D/2,RH*0.45,0)}
+  else if(v==="pov"){cam.position.set(p.close+0.05,p.eye+0.03,0);t.set(0.1,p.bH+p.H/2,0)}
+  else{cam.position.set(D*1.05,RH+M*0.5,RW*0.5+M*0.62);t.set(D*0.45,p.bH+p.H*0.3,0)}
+  if(s.angTag)s.angTag.visible=v!=="pov";
+  cam.updateProjectionMatrix();s.ctl.update()}
+function size3(id){const s=T3[id];if(!s||!s.r)return 0;const w=$(id+"3d").clientWidth;if(!w)return 0;
+  const h=Math.round(Math.min(440,Math.max(260,w*0.62)));
+  if(s.w!==w||s.h!==h){s.r.setSize(w,h);s.cam.aspect=w/h;s.cam.updateProjectionMatrix();s.w=w;s.h=h}return w}
+function draw3(id){const s=T3[id];if(s&&s.r&&s.w&&$(id+"3d").clientWidth)s.r.render(s.scene,s.cam)}
+function render3D(id,p){
+  const host=$(id+"3d");if(!host)return;
+  const s=T3[id]||(T3[id]={});s.p=p;if(!s.view)s.view="iso";
+  if(!(window.THREE&&THREE.OrbitControls)){needThree().then(()=>render3D(id,s.p)).catch(()=>{host.textContent="โหลดภาพ 3D ไม่ได้ ต้องต่ออินเทอร์เน็ต"});return}
+  if(!s.r){let r;try{r=new THREE.WebGLRenderer({antialias:true})}catch(e){host.textContent="อุปกรณ์นี้แสดงภาพ 3D ไม่ได้";return}
+    r.setPixelRatio(Math.min(window.devicePixelRatio||1,2));host.textContent="";host.appendChild(r.domElement);
+    s.r=r;s.scene=new THREE.Scene();s.cam=new THREE.PerspectiveCamera(40,1.6,0.03,500);
+    s.ctl=new THREE.OrbitControls(s.cam,r.domElement);s.ctl.addEventListener("change",()=>draw3(id));
+    s.scene.add(new THREE.HemisphereLight(0xffffff,0x777777,0.95));const dl=new THREE.DirectionalLight(0xffffff,0.55);dl.position.set(6,12,8);s.scene.add(dl);
+    try{new ResizeObserver(()=>{size3(id);draw3(id)}).observe(host)}catch(e){}}
+  build3(id);size3(id);setView3(id,s.view);draw3(id);
+}
+/* tabs */
+document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  document.querySelectorAll(".tabs button").forEach(x=>{x.setAttribute("aria-selected",x===b);$(x.dataset.tab).hidden=x!==b});calcAll()});
+
+/* TAB 0 — แนะนำขนาดจอจากห้อง */
+const TVS=[43,50,55,65,75,85,98,100,110];
+const LEDP=[[0.94,"KLCOB0.9 V2,KLCOB0.9","600x337.5|0.94","KLCOB0.9"],[1.25,"KLCOB1.2","600x337.5|1.25","KLCOB1.2"],[1.56,"KLCOB1.5 V2,KLCOB1.5","600x337.5|1.56","KLCOB1.5"],[1.875,"XL1.8","600x337.5","COB P1.875"]];
+let ruse=6,rshow="tv",tvPick=null,led0=null;
+function tvDim(d){const k=d*0.0254/Math.hypot(16,9);return [16*k,9*k]}
+function priceNear(keys,area){const qs=keys.flatMap(k=>(PRICE[k]||[]).map(q=>({a:q[0],p:q[1]})));if(!qs.length)return 0;
+  return qs.slice().sort((x,y)=>Math.abs(Math.log(area/x.a))-Math.abs(Math.log(area/y.a)))[0].p}
+const yes=(ok,t)=>`<span class="pill ${ok?"ok":"bad"}">${t||(ok?"ผ่าน":"ไม่ผ่าน")}</span>`;
+function calc0(){
+  const len=+$("rlen").value,RW=+$("rwid").value,C=+$("rceil").value,gap=0.2,far=len-0.8;
+  const bH=VIEW.bH||0,eye=VIEW.eye||0,front=0;
+  if(!(far>0)){$("rhead").textContent="ใส่ความยาวห้องมากกว่า 0.8 m";return}
+  const Hreq=far/ruse,Wreq=Hreq*16/9,Hmax=C>0?C-bH-gap:Infinity,useName={4:"อ่านตัวอักษร",6:"Presentation",8:"วิดีโอ"}[ruse];
+  const tv=TVS.map(d=>{const [w,h]=tvDim(d);return {d,w,h,okFar:h>=Hreq-1e-9,okC:h<=Hmax+1e-9,reach:h*ruse}});
+  tv.forEach(r=>r.ok=r.okFar&&r.okC);
+  const best=tv.find(r=>r.ok);
+  // LED 600×337.5 (16:9): ตู้ c×c
+  const n=Math.max(1,Math.ceil(Hreq/0.3375-1e-9)),LW=n*0.6,LH=n*0.3375,lfr=front||2*LH;
+  const pk=LEDP.filter(x=>x[0]<=lfr/2+1e-9).pop()||LEDP[0],area=LW*LH,ppsq=priceNear(pk[1].split(","),area);
+  led0={W:LW,H:LH,pitch:pk[0],val:pk[2],n,ok:LH<=Hmax+1e-9,price:area*ppsq,name:pk[3]};
+  // หัวข้อสรุป
+  const base=`ภาพต้องสูงอย่างน้อย <b>${f(Hreq,2)} m</b> (กว้าง ${f(Wreq,2)} m ≈ ${f(Math.hypot(Wreq,Hreq)/0.0254,0)}") สำหรับ ${useName} · ห้องยาว ${f(len,2)} m แถวหลังห่างจอ ${f(far,2)} m`;
+  let rec;
+  if(best)rec=`แนะนำ <b>จอทีวี/LCD ${best.d}"</b> (ภาพ ${f(best.w,2)} × ${f(best.h,2)} m)${best.d>=98?" หรือจอ LED ถ้าต้องการภาพใหญ่ขึ้น":""}`;
+  else if(led0.ok)rec=`จอทีวีใหญ่สุด 110" ไม่พอ แนะนำ <b>จอ LED ${f(LW,2)} × ${f(LH,2)} m</b> (${n} × ${n} ตู้, P${f(led0.pitch,2)})`;
+  else rec=`<b>ฝ้าต่ำเกินไปสำหรับจอเดียว</b> ควรใช้จอหลัก + จอเสริม ดูคำแนะนำด้านล่าง`;
+  $("rhead").innerHTML=`<div class="rrec">${rec}</div><div class="note">${base}</div>`;
+  if(!tvPick||!tv.find(r=>r.d===tvPick))tvPick=(best||tv.filter(r=>r.okC).pop()||tv[0]).d;
+  const tvS=tv.find(r=>r.d===tvPick);
+  const S=rshow==="tv"?{W:tvS.w,H:tvS.h,p:0,name:`ทีวี ${tvS.d}"`}:{W:LW,H:LH,p:led0.pitch,name:`LED ${n}×${n} ตู้`};
+  const sf=front||Math.max(2*S.H,S.p),side=Math.atan2(Math.max(0,RW/2-0.5),sf)*180/Math.PI,up=Math.atan2(bH+S.H-eye,sf)*180/Math.PI;
+  $("o0").innerHTML=card("ความสูงภาพขั้นต่ำ",`${f(Hreq,2)} m`,`= ${f(far,2)} ÷ ${ruse}`,true)+
+    card("ความสูงจอสูงสุดที่ฝ้ารับได้",isFinite(Hmax)?`${f(Hmax,2)} m`:"–",isFinite(Hmax)?`ฝ้า ${f(C,2)} − ขอบล่าง ${f(bH,2)} − เผื่อ ${f(gap,2)}`:"ใส่ความสูงห้อง")+
+    card(`แถวหน้า (${S.name})`,`${f(sf,2)} m`,front?"ตามที่ใส่":"แนะนำ ≥ 2 × ความสูงจอ")+
+    card("มุมเงย / มุมข้าง แถวหน้า",`${f(up,0)}° / ${f(side,0)}°`,`${yes(up<=30,up<=30?"เงย ≤ 30°":"เงยเกิน 30°")} ${yes(side<=45,side<=45?"ข้าง ≤ 45°":"ข้างเกิน 45°")}`);
+  const w=[];
+  // ฝ้าต่ำ: จอเดียวไม่พอ → แนะนำจอเสริม
+  if(Hreq>Hmax+1e-9&&Hmax>0.3){
+    const tvFit=tv.filter(r=>r.okC).pop(),nL=Math.floor(Hmax/0.3375+1e-9),lH=nL*0.3375;
+    const mH=Math.max(tvFit?tvFit.h:0,nL>=2?lH:0),mName=nL>=2&&lH>(tvFit?tvFit.h:0)+0.05?`LED ${nL}×${nL} ตู้ (สูง ${f(lH,2)} m)`:(tvFit?`ทีวี ${tvFit.d}"`:"–");
+    const rp=tv.filter(r=>r.okC&&r.d<=98).pop();
+    if(mH>0&&rp){const reach=mH*ruse,x1=Math.max(0,reach-2*rp.h),cnt=Math.max(1,Math.ceil((far-reach)/(rp.h*(ruse-2))));
+      w.push(`<b>ฝ้าต่ำ ใช้จอเดียวไม่พอ</b>: ฝ้าใส่จอได้สูงสุด ${f(Hmax,2)} m แต่แถวหลังต้องการภาพสูง ${f(Hreq,2)} m · ใช้จอหลัก ${mName} ซึ่งดูได้ไกลถึง ${f(reach,2)} m แล้วเพิ่ม<b>จอเสริมทีวี ${rp.d}"</b> สำหรับผู้ชมช่วง ${f(reach,2)}–${f(far,2)} m ประมาณ ${cnt} แถว${RW>=6?" (แถวละ 2 จอ ซ้าย-ขวา)":""} แถวแรกติดที่ผนังข้างหรือเสา ห่างจอหลักราว ${f(x1,1)} m หันไปทางหลังห้อง และต้องเพิ่มชุดกระจายสัญญาณ (HDMI splitter / HDBaseT / AV over IP)`);}
+    else w.push(`<b>ฝ้าต่ำมาก</b>: ใส่จอได้สูงเพียง ${f(Hmax,2)} m ควรใช้จอเสริมหลายจุดตลอดห้อง หรือจอบนโต๊ะประชุม (confidence monitor)`);
+  }
+  // คนข้างหน้าบังจอ: ขอบล่างจอต่ำกว่าระดับสายตา ศีรษะคนแถวหน้าจะบังจอส่วนล่างของคนแถวหลัง
+  {const bNeed=eye+0.1,rowsBehind=Math.floor((far-sf)/0.9);
+   if(bH<bNeed-1e-9&&rowsBehind>=2){const canRaise=C>0?bNeed+S.H+gap<=C+1e-9:true,xFrom=sf+3*0.9;
+     w.push(`<b>คนแถวหลังอาจมองจอส่วนล่างไม่เห็น</b>: ขอบล่างจอ ${f(bH,2)} m ต่ำกว่าระดับสายตา ${f(eye,2)} m ศีรษะคนข้างหน้าจะบังจอ · `+
+       (canRaise?`ยกขอบล่างจอเป็นอย่างน้อย ${f(bNeed,2)} m (ฝ้ายังรับได้) และจัดที่นั่งแบบสลับฟันปลา`
+               :`ยกจอให้สูงพอไม่ได้เพราะฝ้าต่ำ ควรเพิ่ม<b>จอเสริม</b>สำหรับผู้ชมที่นั่งเลย ${f(xFrom,1)} m จากจอหลัก ติดผนังข้างหรือเสา หันไปทางหลังห้อง ขอบล่างสูงอย่างน้อย ${f(bNeed,2)} m`));}}
+  if(front&&front<2*S.H)w.push(`แถวหน้า ${f(front,2)} m ใกล้เกินไปสำหรับ${S.name} ควร ≥ ${f(2*S.H,2)} m`);
+  if(up>30)w.push(`มุมเงยแถวหน้า ${f(up,0)}° เกิน 30°: ถอยแถวหน้า หรือลดความสูงขอบล่างจอ`);
+  if(side>45)w.push(`ผู้ชมริมห้องแถวหน้ามองจอเฉียง ${f(side,0)}°: ห้องกว้าง ควรถอยแถวหน้าหรือใช้จอ 2 จอซ้าย-ขวา`);
+  if(rshow==="tv"&&tvS.d>=98)w.push(`จอ ${tvS.d}" หนักมาก (มักเกิน 80 กก.) ต้องเช็กผนังหรือใช้ขาตั้งพื้น และเช็กขนาดประตูหรือลิฟต์สำหรับขนเข้า`);
+  if(rshow==="led"&&lfr/2>=2.5)w.push(`แถวหน้าไกลพอใช้ P2.5 ได้ ประหยัดกว่า COB ลองจัดตู้ CPS2.5 ในแท็บจัดตู้ LED`);
+  $("rwarn").innerHTML=w.length?`<ul class="wl">${w.map(x=>`<li>${x}</li>`).join("")}</ul>`:"";
+  $("tv0").innerHTML=tv.map(r=>`<tr data-d="${r.d}" class="${r.d===tvPick&&rshow==="tv"?"best":""}"><td>${r.d}"</td><td>${f(r.w,2)} × ${f(r.h,2)}</td><td>${f(r.reach,1)} m</td><td>${yes(r.okFar)}</td><td>${yes(r.okC)}</td><td>${r===best?'<span class="pill ok">แนะนำ</span>':r.ok?"ใช้ได้":"–"}</td></tr>`).join("");
+  $("led0").innerHTML=card("ขนาดจอ LED",`${f(LW,2)} × ${f(LH,2)} m`,`${n} × ${n} = ${n*n} ตู้ · ${f(Math.hypot(LW,LH)/0.0254,0)}"`,true)+
+    card("Pixel pitch แนะนำ",`P${f(led0.pitch,2)}`,`แถวหน้า ${f(lfr,2)} m ÷ 2 = ≤ ${f(lfr/2,2)} mm`)+
+    card("ความละเอียด",`${f(n*Math.round(600/led0.pitch))} × ${f(n*Math.round(337.5/led0.pitch))}`,led0.name)+
+    (led0.ok?"":card("ฝ้า","ไม่ผ่าน",`จอสูง ${f(LH,2)} m เกิน ${f(Hmax,2)} m`));
+  renderView("v0",S.W*1000,S.H*1000,S.p,{far,len,RW,C,front});
+}
+["rlen","rwid","rceil"].forEach(id=>$(id).addEventListener("input",()=>{tvPick=null;calc0()}));
+$("ruse").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;ruse=+b.dataset.k;
+  $("ruse").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));tvPick=null;calc0()});
+$("rshow").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;rshow=b.dataset.s;
+  $("rshow").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));calc0()});
+$("tv0").addEventListener("click",e=>{const tr=e.target.closest("tr");if(!tr)return;tvPick=+tr.dataset.d;rshow="tv";
+  $("rshow").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.s==="tv"));calc0()});
+$("toLed").addEventListener("click",()=>{if(!led0)return;$("cab").value=led0.val;cabSync();$("pp").value=led0.pitch;
+  $("tw").value=+led0.W.toFixed(3);pick=null;ppsqManual=false;$("t3").click()});
+
+/* TAB 5 — ลำโพงฝ้า ห้องประชุม */
+// สเปกลำโพงจาก spec sheet ของผู้ผลิต
+const SPK=[["Q-SYS AC-C6T · 6.5\"",110,89,3.7,0,1,"Q-SYS"],["Q-SYS AC-C4T · 4.5\"",140,89,4,0,1,"Q-SYS"],["Q-SYS AC-C8T · 8\"",90,89,7.5,0,1,"Q-SYS"],
+  ["Q-SYS AD-C4T-ZB-WH · 4.5\"",150,87,3.75,0,1,"Q-SYS"],["Q-SYS AD-C6T-ZB-WH · 6.5\"",135,88,7.5,0,1,"Q-SYS"],["Q-SYS AD-C6T-HC · 6.5\" ฝ้าสูง",75,90,7.5,0,1,"Q-SYS"],
+  ["Sonance PS-C41RT · 4\"",120,87,3.2,0,0,"Sonance"],["Sonance PS-C43RT · 4\"",120,87,3.8,0,0,"Sonance"],["Sonance PS-C61RT · 6.5\"",120,91,4,0,0,"Sonance"],
+  ["Sonance PS-C63RT · 6.5\"",120,91,7.5,0,0,"Sonance"],["Sonance PS-C83RT · 8\"",120,91,7.5,0,0,"Sonance"],
+  ["Sonance PS-C43RTLP · 4\" Low Profile",120,87,3.8,0,0,"Sonance"],["Sonance PS-C63RTLP · 6.5\" Low Profile",120,91,7.5,0,0,"Sonance"],["กำหนดเอง",0,0,0,0,0,"อื่น ๆ"]];
+let sGrid="edge",sNoise=45;
+$("sMod").innerHTML=["Q-SYS","Sonance","อื่น ๆ"].map(b=>`<optgroup label="${b}">${SPK.map((x,i)=>x[6]===b?`<option value="${i}">${x[0]}${x[1]?` · ${x[1]}° · ${x[2]} dB`:""}</option>`:"").join("")}</optgroup>`).join("");
+$("sMod").addEventListener("input",()=>{const x=SPK[+$("sMod").value];if(x[1]){$("sTh").value=x[1];$("sSe").value=x[2];$("sP").value=x[3];$("sPr").value=x[4]}calcS()});
+["sTh","sSe","sP"].forEach(id=>$(id).addEventListener("input",()=>{$("sMod").value=String(SPK.length-1);calcS()}));
+["sPr","sNx","sNy"].forEach(id=>$(id).addEventListener("input",calcS));
+const syncRoom=(from,to)=>from.forEach((id,i)=>$(id).addEventListener("input",()=>{$(to[i]).value=$(id).value}));
+syncRoom(["rwid","rlen","rceil"],["sW","sL","sH"]);syncRoom(["sW","sL","sH"],["rwid","rlen","rceil"]);
+["sW","sL","sH"].forEach(id=>$(id).addEventListener("input",()=>{tvPick=null;calcAll()}));
+["rwid","rlen","rceil"].forEach(id=>$(id).addEventListener("input",calcS));
+$("sGrid").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;sGrid=b.dataset.g;
+  $("sGrid").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));calcS()});
+$("sNoise").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;sNoise=+b.dataset.n;
+  $("sNoise").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));calcS()});
+function calcS(){
+  const W=+$("sW").value,L=+$("sL").value,Hc=+$("sH").value,ear=VIEW.eye||1.2,th=+$("sTh").value,se=+$("sSe").value,P=+$("sP").value,pr=+$("sPr").value||0;
+  const h=Hc-ear;
+  if(!(W>0&&L>0&&h>0.3&&th>0&&th<180&&P>0)){$("shead").textContent="ใส่ขนาดห้อง ความสูงฝ้าต้องสูงกว่าระดับหูอย่างน้อย 0.3 m และใส่สเปกลำโพง";$("o5").innerHTML="";$("splan").innerHTML="";$("swarn").innerHTML="";return}
+  const half=th/2,D=2*h*Math.tan(half*Math.PI/180),k={edge:1,min:Math.SQRT1_2,center:0.5}[sGrid],sp=D*k;
+  const mx0=Math.round(+$("sNx").value),my0=Math.round(+$("sNy").value),manual=mx0>=1||my0>=1;
+  const loss=r=>{const a=Math.atan2(r,h)*180/Math.PI;return a<=half?6*(a/half)**2:Math.min(25,6+(a-half)*0.3)};
+  const cell=Math.max(0.25,Math.min(W,L)/40);
+  const run=(nx,ny)=>{const dx=L/nx,dy=W/ny,pos=[];for(let i=0;i<nx;i++)for(let j=0;j<ny;j++)pos.push([(i+0.5)*dx,(j+0.5)*dy]);
+    const lvl=(x,y)=>{let e=0;for(const [px,py] of pos){const r=Math.hypot(x-px,y-py),d=Math.hypot(r,h);e+=10**((se+10*Math.log10(P)-20*Math.log10(d)-loss(r))/10)}return 10*Math.log10(e)};
+    const cells=[];let mn=1e9,mx=-1e9;
+    for(let x=cell/2;x<L;x+=cell)for(let y=cell/2;y<W;y+=cell){const v=lvl(x,y),inSeat=x>0.5&&x<L-0.5&&y>0.5&&y<W-0.5;cells.push([x,y,v]);if(inSeat||L<1.2||W<1.2){mn=Math.min(mn,v);mx=Math.max(mx,v)}}
+    return {nx,ny,dx,dy,pos,cells,mn,mx}};
+  let nx=mx0>=1?mx0:Math.max(1,Math.ceil(L/sp-1e-9)),ny=my0>=1?my0:Math.max(1,Math.ceil(W/sp-1e-9)),R=run(nx,ny),bumped=false;
+  // อัตโนมัติ: ถ้าเสียงไม่สม่ำเสมอเกิน ±3 dB ให้เพิ่มลำโพงในแนวที่ห่างที่สุด
+  for(let g=0;!manual&&R.mx-R.mn>6&&g<30;g++){if(R.dx>=R.dy)nx++;else ny++;R=run(nx,ny);bumped=true}
+  const {dx,dy,pos,cells,mn,mx}=R,n=nx*ny;
+  const target=Math.max(65,sNoise+20),okL=mn>=target-0.5,uni=mx-mn;
+  const tot=n*P,need=tot*1.25,AMP=[60,120,240,360,480,600,960,1200],amp=AMP.find(a=>a>=need),mName=SPK[+$("sMod").value][0];
+  $("shead").innerHTML=`<div class="rrec">ใช้ <b>${mName.split(" · ")[0]}</b> <b>${n} ตัว</b> (${nx} × ${ny}${manual?" กำหนดเอง":""}) ระยะห่าง ${f(dx,2)} × ${f(dy,2)} m</div><div class="note">ห้อง ${f(W,2)} × ${f(L,2)} m ฝ้าสูง ${f(Hc,2)} m · ลำโพงห่างจากหู ${f(h,2)} m · วงครอบคลุมที่ระดับหู ${f(D,2)} m ต่อตัว${bumped?" · เพิ่มจำนวนจากการวางแบบที่เลือกเพื่อให้เสียงสม่ำเสมอ ≤ ±3 dB":""}</div>`;
+  $("o5").innerHTML=card("ความดังที่หู (ต่ำสุด – สูงสุด)",`${f(mn,0)} – ${f(mx,0)} dB`,`${yes(okL,okL?`ถึงเป้า ≥ ${target} dB`:`ต่ำกว่าเป้า ${target} dB`)}`,true)+
+    card("ความสม่ำเสมอ",`± ${f(uni/2,1)} dB`,yes(uni<=8,uni<=6?"ดี (≤ ±3 dB)":uni<=8?"พอใช้ (≤ ±4 dB)":"ไม่สม่ำเสมอ"))+
+    card("กำลังรวม",`${f(tot,1)} W`,`${n} × ${f(P,1)} W tap`)+
+    card("แอมป์ 70V/100V แนะนำ",amp?`≥ ${amp} W`:`${Math.ceil(need/1200)} × 1200 W`,`เผื่อ 25% = ${f(need,0)} W`)+
+    "";
+  const w=[];
+  if(!okL)w.push(`ความดังต่ำสุด ${f(mn,0)} dB ไม่ถึงเป้า ${target} dB: เพิ่ม tap วัตต์ ใช้ลำโพงความไวสูงขึ้น หรือเลือกการวางแบบซ้อนกันมากขึ้น`);
+  if(mn>target+15)w.push(`ความดังเหลือมาก (ต่ำสุด ${f(mn,0)} dB เป้า ${target} dB): ลด tap ลงได้ ประหยัดขนาดแอมป์ ความดังลดลงประมาณ 3 dB ทุกครั้งที่ลด tap ลงครึ่งหนึ่ง`);
+  if(uni>8)w.push(`ความดังต่างกันถึง ${f(uni,0)} dB ในพื้นที่นั่ง: เพิ่มจำนวนลำโพง หรือเลือกการวางแบบ "ซ้อนกันเล็กน้อย" เพื่อให้เสียงพูดชัดเท่ากันทั้งห้อง`);
+  if(Hc>6)w.push(`ฝ้าสูงเกิน 6 m ลำโพงฝ้าไม่เหมาะ เสียงไกลและก้อง ควรใช้ลำโพงแขวน (Q-SYS AcousticDesign Pendant หรือ Sonance PS-P series) หรือ Column`);
+  else if(Hc>4.5)w.push(`ฝ้าสูงเกิน 4.5 m ควรใช้ลำโพงมุมแคบสำหรับฝ้าสูง เช่น AD-C6T-HC (75°) หรือพิจารณาลำโพงแขวน`);
+  if(h<1.2)w.push(`ฝ้าต่ำ วงครอบคลุมเล็ก ต้องใช้ลำโพงจำนวนมาก ควรเลือกรุ่นมุมกระจายกว้าง เช่น AD-C4T-ZB (150°) หรือ AC-C4T (140°)`);
+  w.push(`ห้องประชุมที่มีไมโครโฟน: เลี่ยงวางลำโพงตรงเหนือตำแหน่งไมค์ประธานหรือไมค์ตั้งโต๊ะ เพื่อลดเสียงหอน และควรแบ่งโซนลำโพงตามตำแหน่งไมค์`);
+  $("swarn").innerHTML=`<ul class="wl">${w.map(x=>`<li>${x}</li>`).join("")}</ul>`;
+  // ผังฝ้า
+  const VW=680,m=34,sc=Math.min((VW-2*m)/L,340/W),PW=L*sc,PH=W*sc,VH=PH+2*m+10;
+  const col=v=>v>=target-3?"var(--ok)":v>=target-6?"var(--warn)":"var(--bad)";
+  let g=`<svg viewBox="0 0 ${VW} ${VH}" width="100%" role="img" aria-label="ผังลำโพงฝ้า" style="max-width:${VW}px">`;
+  g+=`<text x="${m}" y="18" class="svt">ผังลำโพงฝ้า (มองจากด้านบน)</text>`;
+  cells.forEach(([x,y,v])=>{g+=`<rect x="${(m+(x-cell/2)*sc).toFixed(1)}" y="${(m+(y-cell/2)*sc).toFixed(1)}" width="${(cell*sc+0.5).toFixed(1)}" height="${(cell*sc+0.5).toFixed(1)}" style="fill:${col(v)};opacity:.28"/>`});
+  g+=`<rect x="${m}" y="${m}" width="${PW}" height="${PH}" style="fill:none;stroke:var(--fg);stroke-width:2"/>`;
+  g+=`<line x1="${m-6}" y1="${m}" x2="${m-6}" y2="${m+PH}" style="stroke:var(--screen);stroke-width:5"/><text x="${m-10}" y="${m+PH/2}" text-anchor="middle" class="svs" transform="rotate(-90 ${m-10} ${m+PH/2})">ผนังจอ</text>`;
+  g+=`<clipPath id="sclip"><rect x="${m}" y="${m}" width="${PW}" height="${PH}"/></clipPath><g clip-path="url(#sclip)">`;
+  pos.forEach(([x,y])=>{g+=`<circle cx="${m+x*sc}" cy="${m+y*sc}" r="${D/2*sc}" style="fill:none;stroke:var(--accent);stroke-width:1;stroke-dasharray:4 3"/>`});
+  g+=`</g>`;
+  pos.forEach(([x,y])=>{g+=`<circle cx="${m+x*sc}" cy="${m+y*sc}" r="5" style="fill:var(--accent);stroke:var(--panel);stroke-width:1.5"/>`});
+  g+=`<text x="${m+PW/2}" y="${m+PH+20}" text-anchor="middle" class="svs">ยาว ${f(L,2)} m · ลำโพงห่างกัน ${f(dx,2)} m</text>`;
+  g+=`<text x="${m+PW+8}" y="${m+PH/2}" class="svs" transform="rotate(90 ${m+PW+8} ${m+PH/2})" text-anchor="middle">กว้าง ${f(W,2)} m · ห่าง ${f(dy,2)} m</text></svg>`;
+  $("splan").innerHTML=g;
+}
+
+/* TAB 3 */
+let r3="16:9",pick=null,lastLed=null,ppsqManual=false,compFromLed=false;
+mkChips($("r3chips"),r3,n=>{r3=n;pick=null;calc3()},false);
+function cabSync(){const v=$("cab").value;$("cabc").hidden=v!=="custom";const p=v.split("|")[1];if(p)$("pp").value=p}
+$("cab").addEventListener("input",()=>{cabSync();pick=null;ppsqManual=false;calc3()});
+$("ppsq").addEventListener("input",()=>{ppsqManual=true;calc3()});
+$("disc").addEventListener("input",calc3);
+function cabSize(){const v=$("cab").value;if(v==="custom")return[+$("cw").value,+$("ch").value];return v.split("|")[0].split("x").map(Number)}
+cabSync();
+function calc3(){
+  const [cw,ch]=cabSize(),pp=+$("pp").value,tw=+$("tw").value*1000;
+  const [a,b]=getRatio(r3);const tr=a/b;
+  if(!(cw>0&&ch>0&&tw>0)){$("o3").innerHTML="";$("cmp3").innerHTML="";return}
+  const pxW=pp>0?Math.round(cw/pp):0,pxH=pp>0?Math.round(ch/pp):0;
+  const c0=Math.max(1,Math.round(tw/cw)),cands=[];
+  for(let c=Math.max(1,Math.floor(tw*0.85/cw));c<=Math.ceil(tw*1.15/cw);c++){
+    const W=c*cw; if(c!==c0&&Math.abs(W-tw)>tw*0.15)continue;   // กว้างต่างไม่เกิน ±15% (ยกเว้นจำนวนคอลัมน์ที่ใกล้ที่สุด)
+    const ideal=W/tr/ch;
+    [Math.floor(ideal),Math.ceil(ideal)].forEach(rw=>{if(rw<1)return;
+      const H=rw*ch,p=(W/H/tr-1)*100,wd=(W/tw-1)*100;
+      if(!cands.some(x=>x.c===c&&x.r===rw))cands.push({c,r:rw,W,H,p,wd})});
+  }
+  // เรียงด้วยคะแนนรวม: คลาดอัตราส่วน + คลาดความกว้าง
+  cands.sort((x,y)=>(Math.abs(x.p)+Math.abs(x.wd))-(Math.abs(y.p)+Math.abs(y.wd)));
+  const list=cands.slice(0,8);
+  const sel=(pick&&list.find(x=>x.c===pick.c&&x.r===pick.r))||list[0]; lastLed=sel;
+  const opt=$("cab").selectedOptions[0], keys=opt&&opt.dataset.m?opt.dataset.m.split(","):[];
+  const qs=keys.flatMap(k=>(PRICE[k]||[]).map(q=>({a:q[0],p:q[1],job:q[2],k})));
+  const area=sel.W*sel.H/1e6;
+  if(qs.length){
+    const near=qs.slice().sort((x,y)=>Math.abs(Math.log(area/x.a))-Math.abs(Math.log(area/y.a)))[0];
+    const ps=qs.map(q=>q.p),avg=ps.reduce((a,b)=>a+b,0)/ps.length;
+    if(!ppsqManual)$("ppsq").value=near.p;
+    $("pref").innerHTML=`ฐานราคา ${keys.join(" / ")}: ${qs.length} ใบ · เฉลี่ย ${f(avg)} · ต่ำสุด ${f(Math.min(...ps))} · สูงสุด ${f(Math.max(...ps))} บาท/ตร.ม.<br>`+
+      (ppsqManual?"ใช้ราคาที่กรอกเอง":`ค่าที่ใส่ให้มาจากงาน ${near.job} (${near.k}) พื้นที่ ${f(near.a,2)} ตร.ม. ใกล้ขนาดนี้ที่สุด`);
+  }else{
+    if(!ppsqManual)$("ppsq").value=0;
+    $("pref").textContent=keys.length||opt?.value.includes("|")?"":"";
+  }
+  const ppsq=+$("ppsq").value||0, disc=Math.min(Math.max(+$("disc").value||0,0),100)/100;
+  sel.price=area*ppsq*(1-disc); sel.model=opt?opt.textContent.split(" · ")[0]:"";
+  drawScreen("s3",sel.W,sel.H,`${sel.c} × ${sel.r} ตู้`,`${f(sel.W)} mm`,`${f(sel.H)} mm`);
+  $("o3").innerHTML=
+    card("ขนาดจอ",`${f(sel.W)} × ${f(sel.H)}`,"mm",true)+
+    card("จำนวนตู้",`${sel.c*sel.r} ตู้`,`${sel.c} คอลัมน์ × ${sel.r} แถว`)+
+    card("อัตราส่วนจริง",ratioText(sel.W,sel.H),devPill(sel.p)+` เทียบ ${r3}`)+
+    card("ความละเอียด",pp>0?`${f(sel.c*pxW)} × ${f(sel.r*pxH)}`:"–",pp>0?`ตู้ละ ${pxW} × ${pxH} px`:"ใส่ pitch");
+  renderView("v3",sel.W,sel.H,pp);
+  $("cmp3").innerHTML=list.map(x=>`<tr data-c="${x.c}" data-r="${x.r}" class="${x===sel?"best":""}"><td>${x.c} × ${x.r} (${x.c*x.r})</td><td>${f(x.W)} × ${f(x.H)}</td><td>${f(x.W/x.H*9,2)}:9</td><td>${devPill(x.p)}</td><td>${devPill(x.wd)}</td><td>${pp>0?`${f(x.c*pxW)}×${f(x.r*pxH)}`:"–"}</td><td>${f(diagIn(x.W,x.H),0)}"</td></tr>`).join("");
+}
+$("cmp3").addEventListener("click",e=>{const tr=e.target.closest("tr");if(!tr)return;pick={c:+tr.dataset.c,r:+tr.dataset.r};calc3()});
+["cw","ch","pp","tw"].forEach(id=>$(id).addEventListener("input",()=>{pick=null;calc3()}));
+
+/* TAB 4 — Aluminum Composite (สูตรตามไฟล์ Excel) */
+let mount="wall";
+$("mount").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;mount=b.dataset.m;
+  $("mount").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  $("cD").value=mount==="wall"?0.3:0.6;
+  $("cFw").hidden=mount!=="stand";$("cntWall").hidden=mount!=="wall";$("cntStand").hidden=mount!=="stand";calc4()});
+$("toComp").addEventListener("click",()=>{if(!lastLed)return;
+  $("cW").value=+(lastLed.W/1000).toFixed(4);$("cH").value=+(lastLed.H/1000).toFixed(4);compFromLed=true;$("t4").click()});
+["cW","cH"].forEach(id=>$(id).addEventListener("input",()=>{compFromLed=false}));
+function calc4(){
+  const W=+$("cW").value,H=+$("cH").value,D=+$("cD").value,E=+$("cE").value,B=+$("cB").value,
+        P=+$("cP").value,X=+$("cX").value/100,F=+$("cF").value,eb=E+B;
+  if(!(W>0&&H>0)){$("o4").innerHTML="";$("cmp4").innerHTML="";return}
+  const pw=W+eb*2, pd=D+eb; let ph,rows;
+  if(mount==="wall"){
+    ph=H+eb*2; const nS=+$("nS").value,nTB=+$("nTB").value;
+    rows=[["ด้านหน้า (กรอบ)",`(${f(pw,2)}×${f(ph,2)}) − (${f(W,2)}×${f(H,2)})`,pw*ph-W*H],
+          [`ด้านข้าง × ${nS}`,`${f(ph,2)} × ${f(pd,2)} × ${nS}`,ph*pd*nS],
+          [`บน-ล่าง × ${nTB}`,`${f(pw,2)} × ${f(pd,2)} × ${nTB}`,pw*pd*nTB]];
+  }else{
+    ph=H+eb+F; const nS=+$("nS2").value,nT=+$("nT").value,nB=+$("nBk").value;
+    rows=[["ด้านหน้า (กรอบ+ขาตั้ง)",`(${f(pw,2)}×${f(ph,2)}) − (${f(W,2)}×${f(H,2)})`,pw*ph-W*H],
+          [`ด้านข้าง × ${nS}`,`${f(ph,2)} × ${f(pd,2)} × ${nS}`,ph*pd*nS],
+          [`ด้านบน × ${nT}`,`${f(pw,2)} × ${f(pd,2)} × ${nT}`,pw*pd*nT],
+          [`ด้านหลัง × ${nB}`,`${f(pw,2)} × ${f(ph,2)} × ${nB}`,pw*ph*nB]];
+  }
+  const sum=rows.reduce((a,r)=>a+r[2],0), qty=sum*(1+X), price=Math.round(P*qty/100)*100;
+  // drawing: outer = composite face, inner = LED
+  drawScreen("s4",pw,ph,"",`${f(pw,2)} m`,`${f(ph,2)} m`);
+  const led=$("led"); led.style.left=(eb/pw*100)+"%"; led.style.width=(W/pw*100)+"%";
+  led.style.top=(eb/ph*100)+"%"; led.style.height=(H/ph*100)+"%"; $("s4l").textContent="LED";
+  $("o4").innerHTML=
+    card("ปริมาณรวม",`${f(qty,2)} ตร.ม.`,`รวมเผื่อเศษ ${f(X*100)}%`,true)+
+    card("ขนาดแผ่นด้านหน้า",`${f(pw,2)} × ${f(ph,2)}`,"m (เผื่อพับแล้ว)")+
+    card("ความลึกแผ่น",`${f(pd,2)} m`,"เผื่อพับแล้ว")+
+    "";
+  $("cmp4").innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${f(r[2],3)}</td></tr>`).join("")+
+    `<tr><td><b>รวมก่อนเผื่อ</b></td><td></td><td><b>${f(sum,3)}</b></td></tr>`+
+    `<tr class="best"><td><b>รวม × ${f(1+X,2)}</b></td><td></td><td><b>${f(qty,3)}</b></td></tr>`;
+}
+["cW","cH","cD","cE","cB","cF","nS","nTB","nS2","nT","nBk","cP","cX"].forEach(id=>$(id).addEventListener("input",calc4));
+
+viewSetup();
+function calcAll(){calc0();calcS();calc3();calc4()}
+window.addEventListener("resize",calcAll);
+try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",calcAll)}catch(e){}
+new MutationObserver(calcAll).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+calcAll();
+</script>
+
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body></html>
